@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+:root {
+  /* Outer 3D Shadows Custom Variables (Senke) */
+  --neu-offset: 8px;
+  --neu-blur: 16px;
+  --neu-radius: 26px;
+  --neu-border: 1px;
+  --neu-color-shadow-light: rgba(163, 177, 198, 0.45);
+  --neu-color-shadow-dark: rgba(0, 0, 0, 0.5);
+  --neu-color-glow-light: rgba(255, 255, 255, 0.85);
+  --neu-color-glow-dark: rgba(255, 255, 255, 0.02);
+
+  /* Inner 3D Inset Custom Variables (Uvreze) */
+  --neu-inset-offset: 6px;
+  --neu-inset-blur: 12px;
+  --neu-inset-radius: 20px;
+  --neu-inset-border: 1px;
+  --neu-color-inset-shadow-light: rgba(163, 177, 198, 0.45);
+  --neu-color-inset-shadow-dark: rgba(0, 0, 0, 0.55);
+  --neu-color-inset-glow-light: rgba(255, 255, 255, 0.8);
+  --neu-color-inset-glow-dark: rgba(255, 255, 255, 0.03);
+
+  /* Circular Avatar and Custom Text/Number/Card Colors */
+  --color-main-card-from: #6366f1;
+  --color-main-card-to: #4338ca;
+  --color-main-card-text: #ffffff;
+  
+  --color-main-text-light: #1f2937;
+  --color-main-text-dark: #f3f4f6;
+  
+  --color-main-number-light: #111827;
+  --color-main-number-dark: #f9fafb;
+  
+  --neu-card-bg-light: #eef1f7;
+  --neu-card-bg-dark: #15192e;
+}
+
+/* Helper dynamic styling classes */
+.text-main-primary {
+  color: var(--color-main-text-light) !important;
+}
+.dark .text-main-primary {
+  color: var(--color-main-text-dark) !important;
+}
+
+.text-main-number {
+  color: var(--color-main-number-light) !important;
+}
+.dark .text-main-number {
+  color: var(--color-main-number-dark) !important;
+}
+
+/* Base high-contrast custom properties and 3D utility rules */
+.neu-card-3d {
+  border-radius: var(--neu-radius);
+  border: var(--neu-border) solid rgba(255, 255, 255, 0.2);
+  background: var(--neu-card-bg-light);
+  box-shadow: 
+    var(--neu-offset) var(--neu-offset) var(--neu-blur) var(--neu-color-shadow-light),
+    calc(0px - var(--neu-offset)) calc(0px - var(--neu-offset)) var(--neu-blur) var(--neu-color-glow-light);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .neu-card-3d {
+  background: var(--neu-card-bg-dark);
+  border: var(--neu-border) solid rgba(255, 255, 255, 0.04);
+  box-shadow: 
+    var(--neu-offset) var(--neu-offset) var(--neu-blur) var(--neu-color-shadow-dark),
+    calc(0px - var(--neu-offset)) calc(0px - var(--neu-offset)) var(--neu-blur) var(--neu-color-glow-dark);
+}
+
+.neu-inset-3d {
+  border-radius: var(--neu-inset-radius);
+  border: var(--neu-inset-border) solid rgba(0, 0, 0, 0.01);
+  background: rgba(163, 177, 198, 0.1);
+  box-shadow: 
+    inset var(--neu-inset-offset) var(--neu-inset-offset) var(--neu-inset-blur) var(--neu-color-inset-shadow-light),
+    inset calc(0px - var(--neu-inset-offset)) calc(0px - var(--neu-inset-offset)) var(--neu-inset-blur) var(--neu-color-inset-glow-light);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .neu-inset-3d {
+  background: rgba(0, 0, 0, 0.25);
+  border: var(--neu-inset-border) solid rgba(255, 255, 255, 0.02);
+  box-shadow: 
+    inset var(--neu-inset-offset) var(--neu-inset-offset) var(--neu-inset-blur) var(--neu-color-inset-shadow-dark),
+    inset calc(0px - var(--neu-inset-offset)) calc(0px - var(--neu-inset-offset)) var(--neu-inset-blur) var(--neu-color-inset-glow-dark);
+}
+
+/* Neumorphic 3D interactive button controls */
+.neu-btn-3d {
+  border-radius: calc(var(--neu-radius) * 0.7);
+  border: var(--neu-border) solid rgba(255, 255, 255, 0.25);
+  background: var(--neu-card-bg-light);
+  box-shadow: 
+    calc(var(--neu-offset) * 0.7) calc(var(--neu-offset) * 0.7) calc(var(--neu-blur) * 0.7) var(--neu-color-shadow-light),
+    calc(0px - (var(--neu-offset) * 0.7)) calc(0px - (var(--neu-offset) * 0.7)) calc(var(--neu-blur) * 0.7) var(--neu-color-glow-light);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .neu-btn-3d {
+  background: var(--neu-card-bg-dark);
+  border: var(--neu-border) solid rgba(255, 255, 255, 0.04);
+  box-shadow: 
+    calc(var(--neu-offset) * 0.7) calc(var(--neu-offset) * 0.7) calc(var(--neu-blur) * 0.7) var(--neu-color-shadow-dark),
+    calc(0px - (var(--neu-offset) * 0.7)) calc(0px - (var(--neu-offset) * 0.7)) calc(var(--neu-blur) * 0.7) var(--neu-color-glow-dark);
+}
+
+.neu-btn-3d:active {
+  box-shadow: 
+    inset calc(var(--neu-offset) * 0.4) calc(var(--neu-offset) * 0.4) calc(var(--neu-blur) * 0.4) var(--neu-color-shadow-light),
+    inset calc(0px - (var(--neu-offset) * 0.4)) calc(0px - (var(--neu-offset) * 0.4)) calc(var(--neu-blur) * 0.4) var(--neu-color-glow-light);
+  transform: scale(0.97);
+}
+
+.dark .neu-btn-3d:active {
+  box-shadow: 
+    inset calc(var(--neu-offset) * 0.4) calc(var(--neu-offset) * 0.4) calc(var(--neu-blur) * 0.4) var(--neu-color-shadow-dark),
+    inset calc(0px - (var(--neu-offset) * 0.4)) calc(0px - (var(--neu-offset) * 0.4)) calc(var(--neu-blur) * 0.4) var(--neu-color-glow-dark);
+  transform: scale(0.97);
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Moj budžet",
+  "description": "Premium personal finance application with ultra-modern Neumorphism design, advanced analytics, budget limits, savings goals, financial calendar, reminders, and an interactive AI Avatar Financial Assistant.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
