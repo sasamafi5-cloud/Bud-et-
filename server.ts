@@ -547,6 +547,15 @@ async function startServer() {
   const distExists = fs.existsSync(path.join(process.cwd(), "dist", "index.html"));
   const isProd = process.env.NODE_ENV === "production" && distExists;
 
+  // Serve PWA and assets at dedicated /pwa endpoint
+  app.get(["/pwa", "/pwa.html"], (req, res) => {
+    if (isProd) {
+      res.sendFile(path.join(process.cwd(), "dist", "pwa.html"));
+    } else {
+      res.sendFile(path.join(process.cwd(), "public", "pwa.html"));
+    }
+  });
+
   if (!isProd) {
     console.log("[SERVER] Booting in DEVELOPMENT/FALLBACK mode with active Vite SPA middleware...");
     const vite = await createViteServer({
