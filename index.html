@@ -1,13 +1,565 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Google AI Studio App</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07071a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moj Budžet">
+<meta name="description" content="Ultra premium lična finansijska aplikacija">
 
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-512.png">
+
+<title>Moj Budžet 💎</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pwa-style.css">
+</head>
+<body>
+
+<div id="ambient-bg"></div>
+
+<!-- NOTIFICATION -->
+<div id="notif"></div>
+
+<!-- FLOATING AVATAR -->
+<div id="float-avatar">
+  <div class="avatar-ambient" id="avatar-ambient" style="width:var(--avatar-glow-size);height:var(--avatar-glow-size);background:radial-gradient(circle,var(--avatar-glow) 0%,transparent 70%);filter:blur(20px)"></div>
+  <div class="avatar-body" id="avatar-body" style="width:var(--avatar-w);height:var(--avatar-h);background:radial-gradient(circle at 35% 35%,var(--acc1)cc,var(--acc2)66);box-shadow:0 0 var(--avatar-glow-size) var(--avatar-glow),inset 0 1px 0 rgba(255,255,255,0.3);border:2px solid rgba(124,108,255,0.5);font-size:38px">
+    🤖
+  </div>
+  <div class="avatar-status" id="avatar-status" style="background:#fb923c;box-shadow:0 0 8px #fb923c"></div>
+  <button class="avatar-mini-toggle" id="avatar-mini-toggle" onclick="toggleAvatarMini()">−</button>
+</div>
+
+<!-- REMOVE BG CANVAS (hidden) -->
+<canvas id="remove-bg-canvas"></canvas>
+
+<!-- APP -->
+<div id="app">
+  <!-- HOME -->
+  <div class="page active" id="page-home">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 0 12px">
+      <div>
+        <div style="font-size:11px;color:var(--muted);letter-spacing:1.5px">DOBRO JUTRO</div>
+        <div style="font-size:21px;font-weight:800;font-family:'Syne',sans-serif" class="grad-text" id="home-username">Šefe</div>
+      </div>
+      <div style="display:flex;gap:9px">
+        <button class="btn btn-ghost btn-sm" onclick="openSettings()" style="padding:9px 11px;font-size:17px">⚙️</button>
+        <button class="btn btn-primary btn-sm" onclick="openAI()" style="padding:9px 11px;font-size:17px">🤖</button>
+      </div>
+    </div>
+
+    <!-- BALANCE CARD -->
+    <div class="card card-glow" style="padding:24px;margin-bottom:16px;position:relative;overflow:hidden">
+      <div style="position:absolute;top:-35px;right:-35px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(124,108,255,0.18),transparent 70%);pointer-events:none"></div>
+      <div style="font-size:11px;color:var(--muted);letter-spacing:2px;margin-bottom:7px">UKUPAN SALDO</div>
+      <div style="font-size:38px;font-weight:900;letter-spacing:-1px;margin-bottom:5px" class="grad-text2" id="home-balance">145.000 RSD</div>
+      <div style="font-size:12px;color:var(--green);margin-bottom:22px;display:flex;align-items:center;gap:5px" id="home-trend">
+        <span>↗</span><span>+12.4% ovaj mesec</span>
+      </div>
+      <div style="display:flex;gap:14px">
+        <div onclick="openAddTx('income')" style="flex:1;padding:13px 15px;background:rgba(34,211,238,0.08);border-radius:13px;border:1px solid rgba(34,211,238,0.2);cursor:pointer;transition:all 0.15s">
+          <div style="font-size:10px;color:var(--green);letter-spacing:1px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center">
+            <span>PRIHODI</span><span style="font-size:16px">＋</span>
+          </div>
+          <div style="font-size:16px;font-weight:800;color:var(--green)" id="home-income">145.000</div>
+          <div style="font-size:10px;color:rgba(34,211,238,0.5);margin-top:3px">Klikni da dodaš</div>
+        </div>
+        <div onclick="openAddTx('expense')" style="flex:1;padding:13px 15px;background:rgba(244,114,182,0.08);border-radius:13px;border:1px solid rgba(244,114,182,0.2);cursor:pointer;transition:all 0.15s">
+          <div style="font-size:10px;color:var(--pink);letter-spacing:1px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center">
+            <span>RASHODI</span><span style="font-size:16px">＋</span>
+          </div>
+          <div style="font-size:16px;font-weight:800;color:var(--pink)" id="home-expense">10.610</div>
+          <div style="font-size:10px;color:rgba(244,114,182,0.5);margin-top:3px">Klikni da dodaš</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MINI CHART -->
+    <div class="card" style="padding:16px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span style="font-size:13px;font-weight:700" id="home-chart-label">Maj 2026</span>
+        <span style="font-size:11px;color:var(--acc3);cursor:pointer" onclick="showPage('stats')">Vidi sve →</span>
+      </div>
+      <svg id="home-chart" width="100%" height="55" viewBox="0 0 300 55" preserveAspectRatio="none" style="overflow:visible"></svg>
+      <div style="display:flex;gap:16px;margin-top:9px">
+        <span style="font-size:11px;color:var(--green)">● Prihodi</span>
+        <span style="font-size:11px;color:var(--pink)">● Rashodi</span>
+      </div>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div style="margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:11px">Top kategorije</div>
+      <div id="home-cats" style="display:flex;gap:9px;overflow-x:auto;padding-bottom:4px"></div>
+    </div>
+
+    <!-- AI INSIGHT -->
+    <div class="card" style="padding:15px;margin-bottom:16px;background:linear-gradient(135deg,rgba(124,108,255,0.15),rgba(56,189,248,0.06));border-color:rgba(124,108,255,0.3)">
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:7px">
+        <span style="font-size:19px">🤖</span>
+        <span style="font-size:11px;font-weight:800;color:var(--acc2);letter-spacing:1px">AI UVID</span>
+      </div>
+      <p style="font-size:13px;line-height:1.55" id="home-ai-insight">Učitavam uvid...</p>
+    </div>
+
+    <!-- RECENT TXs -->
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:11px">
+        <span style="font-size:13px;font-weight:700">Nedavne transakcije</span>
+        <span style="font-size:11px;color:var(--acc3);cursor:pointer" onclick="showPage('transactions')">Sve →</span>
+      </div>
+      <div id="home-recent-txs"></div>
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS -->
+  <div class="page" id="page-transactions">
+    <div class="ph">Transakcije</div>
+    <div style="position:relative;margin-bottom:12px">
+      <input class="input" id="tx-search" placeholder="Pretraži transakcije..." oninput="renderTransactions()" style="padding-left:40px">
+      <span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:17px">🔍</span>
+    </div>
+    <div class="filter-tabs">
+      <button class="ftab active" onclick="setTxFilter('all',this)">Sve</button>
+      <button class="ftab" onclick="setTxFilter('income',this)">Prihodi</button>
+      <button class="ftab" onclick="setTxFilter('expense',this)">Rashodi</button>
+    </div>
+    <div id="tx-list"></div>
+  </div>
+
+  <!-- STATS -->
+  <div class="page" id="page-stats">
+    <div class="ph">Statistika</div>
+    <div class="filter-tabs">
+      <button class="ftab active" onclick="setStatsFilter('monthly',this)">Mesečno</button>
+      <button class="ftab" onclick="setStatsFilter('weekly',this)">Nedeljno</button>
+      <button class="ftab" onclick="setStatsFilter('yearly',this)">Godišnje</button>
+    </div>
+    <div class="grid2" style="margin-bottom:16px" id="stats-cards"></div>
+
+    <!-- DONUT -->
+    <div class="card" style="padding:17px;margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:13px">Raspodela rashoda</div>
+      <div class="chart-wrap">
+        <svg id="donut-svg" width="115" height="115" style="flex-shrink:0;filter:drop-shadow(0 0 10px rgba(124,108,255,0.3))"></svg>
+        <div id="donut-legend" style="flex:1"></div>
+      </div>
+    </div>
+
+    <!-- BAR CHART -->
+    <div class="card" style="padding:17px;margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:13px">Prihodi vs Rashodi</div>
+      <div id="bar-chart" style="display:flex;align-items:flex-end;gap:7px;height:90px"></div>
+      <div style="display:flex;gap:16px;margin-top:9px">
+        <span style="font-size:11px;color:var(--green)">● Prihodi</span>
+        <span style="font-size:11px;color:var(--pink)">● Rashodi</span>
+      </div>
+    </div>
+
+    <!-- BUDGETS -->
+    <div style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:11px">
+        <span style="font-size:13px;font-weight:700">Budžeti</span>
+        <button class="btn btn-sm" style="background:rgba(56,189,248,0.2);border:1px solid rgba(56,189,248,0.4);color:var(--acc3)" onclick="openAddBudget()">+ Dodaj</button>
+      </div>
+      <div id="budgets-list"></div>
+    </div>
+
+    <!-- GOALS -->
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:11px">
+        <span style="font-size:13px;font-weight:700">Ciljevi štednje</span>
+        <button class="btn btn-sm" style="background:rgba(124,108,255,0.2);border:1px solid rgba(124,108,255,0.4);color:var(--acc2)" onclick="openAddGoal()">+ Dodaj</button>
+      </div>
+      <div id="goals-list"></div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="page" id="page-profile">
+    <div class="ph">Profil</div>
+    <div class="card card-glow" style="padding:26px;margin-bottom:16px;text-align:center;position:relative;overflow:hidden">
+      <div style="position:absolute;top:0;left:0;right:0;height:42%;background:linear-gradient(135deg,rgba(124,108,255,0.2),rgba(56,189,248,0.07))"></div>
+      <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--acc1),var(--acc2));display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 13px;box-shadow:0 0 22px rgba(124,108,255,0.5);position:relative">
+        👤
+      </div>
+      <div style="font-size:23px;font-weight:800;font-family:'Syne',sans-serif;margin-bottom:4px" id="prof-name">Šefe</div>
+      <div style="font-size:13px;color:var(--muted)">Personalni budžet</div>
+    </div>
+    <div class="grid2" style="margin-bottom:16px" id="profile-stats"></div>
+    <div class="card" style="padding:17px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+        <span style="font-size:13px;font-weight:700">Finansijski skor</span>
+        <span style="font-size:13px;font-weight:800;color:var(--acc2)" id="score-val">0/100</span>
+      </div>
+      <div class="score-bar"><div class="score-fill" id="score-fill" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:7px" id="score-msg"></div>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:11px">Podsetnici</div>
+      <div id="reminders-list"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div id="bottom-nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" id="nav-home" onclick="showPage('home')">
+        <span class="icon">🏠</span><span class="label">Početna</span>
+      </button>
+      <button class="nav-btn" id="nav-transactions" onclick="showPage('transactions')">
+        <span class="icon">💳</span><span class="label">Transakcije</span>
+      </button>
+      <button class="nav-add" onclick="openAddTx('expense')">➕</button>
+      <button class="nav-btn" id="nav-stats" onclick="showPage('stats')">
+        <span class="icon">📊</span><span class="label">Statistika</span>
+      </button>
+      <button class="nav-btn" id="nav-profile" onclick="showPage('profile')">
+        <span class="icon">👤</span><span class="label">Profil</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TX SHEET -->
+<div class="overlay" id="add-tx-overlay">
+  <div class="sheet">
+    <div class="sheet-header">
+      <span class="sheet-title" id="add-tx-title">➕ Novi Rashod</span>
+      <button class="close-btn" onclick="closeOverlay('add-tx-overlay')">✕</button>
+    </div>
+    <div style="padding:16px 20px 32px">
+      <div style="display:flex;gap:9px;margin-bottom:16px">
+        <button class="btn btn-pink btn-sm" id="add-type-exp" onclick="setAddType('expense')" style="flex:1;padding:11px">💸 Rashod</button>
+        <button class="btn btn-ghost btn-sm" id="add-type-inc" onclick="setAddType('income')" style="flex:1;padding:11px">💰 Prihod</button>
+      </div>
+      <div style="margin-bottom:15px">
+        <div style="font-size:11px;color:var(--muted);letter-spacing:1px;margin-bottom:7px">IZNOS (RSD)</div>
+        <input class="input input-big" id="add-amount" type="number" placeholder="0">
+      </div>
+      <div style="margin-bottom:15px">
+        <div style="font-size:11px;color:var(--muted);letter-spacing:1px;margin-bottom:9px">KATEGORIJA</div>
+        <div class="cat-grid" id="add-cat-grid"></div>
+      </div>
+      <div style="margin-bottom:14px">
+        <input class="input" id="add-desc" placeholder="Opis (opcionalno)...">
+      </div>
+      <div style="display:flex;gap:9px;margin-bottom:20px">
+        <input class="input" id="add-date" type="date" style="flex:1">
+        <input class="input" id="add-time" type="time" style="flex:1">
+      </div>
+      <button class="btn btn-full btn-primary" onclick="saveTransaction()" id="add-save-btn">✓ Sačuvaj transakciju</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS SHEET -->
+<div class="overlay" id="settings-overlay">
+  <div class="sheet" style="max-height:94vh">
+    <div class="sheet-header">
+      <span class="sheet-title">⚙️ Podešavanja</span>
+      <button class="close-btn" onclick="closeOverlay('settings-overlay')">✕</button>
+    </div>
+    <div class="stab-row">
+      <button class="stab active" onclick="switchStab('theme',this)">🎨 Tema</button>
+      <button class="stab" onclick="switchStab('ai',this)">🤖 AI</button>
+      <button class="stab" onclick="switchStab('avatar',this)">👾 Avatar</button>
+      <button class="stab" onclick="switchStab('profile',this)">👤 Profil</button>
+    </div>
+
+    <!-- THEME TAB -->
+    <div class="stab-content active" id="stab-theme">
+      <div class="slabel">TEMA MOD</div>
+      <div style="display:flex;gap:9px;margin-bottom:16px">
+        <button class="btn btn-sm" id="tm-dark" onclick="setThemeMode('dark')" style="flex:1;padding:10px">🌙 Tamna</button>
+        <button class="btn btn-sm btn-ghost" id="tm-light" onclick="setThemeMode('light')" style="flex:1;padding:10px">☀️ Svetla</button>
+        <button class="btn btn-sm btn-ghost" id="tm-auto" onclick="setThemeMode('auto')" style="flex:1;padding:10px">🔄 Auto</button>
+      </div>
+      <div class="slabel">BOJE</div>
+      <div id="color-pickers"></div>
+      <div class="slabel">NEUMORPHISM</div>
+      <div id="neu-sliders"></div>
+      <div class="slabel">GLASSMORPHISM</div>
+      <div id="glass-sliders"></div>
+      <div class="slabel">ANIMACIJE</div>
+      <div id="anim-sliders"></div>
+      <button class="btn btn-danger btn-full" style="margin-top:12px" onclick="resetTheme()">🔄 Reset na default</button>
+    </div>
+
+    <!-- AI TAB -->
+    <div class="stab-content" id="stab-ai">
+      <div class="slabel">GROQ AI API</div>
+      <div class="status-badge" id="ai-status-badge">
+        <div class="status-dot" id="ai-status-dot" style="background:#fb923c;box-shadow:0 0 8px #fb923c"></div>
+        <span id="ai-status-text" style="font-size:13px;font-weight:600">📡 Offline AI Mode</span>
+      </div>
+      <div style="margin-bottom:13px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;letter-spacing:1px">GROQ API KLJUČ</div>
+        <input class="input" id="groq-key-input" type="password" placeholder="gsk_...">
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:18px">
+        <button class="btn btn-green btn-sm" onclick="saveGroqKey()" style="flex:1">💾 Sačuvaj</button>
+        <button class="btn btn-sm" onclick="testGroq()" style="flex:1;background:rgba(56,189,248,0.2);border:1px solid rgba(56,189,248,0.4);color:var(--acc3)">🔌 Test</button>
+        <button class="btn btn-danger btn-sm" onclick="resetGroq()" style="flex:1">🗑️ Reset</button>
+      </div>
+      <div class="slabel">AI MODEL</div>
+      <select class="input" id="ai-model-sel" style="margin-bottom:16px">
+        <option value="llama3-8b-8192">Llama 3 8B (brz)</option>
+        <option value="llama3-70b-8192">Llama 3 70B (moćan)</option>
+        <option value="mixtral-8x7b-32768">Mixtral 8x7B</option>
+        <option value="gemma-7b-it">Gemma 7B</option>
+      </select>
+      <div class="slabel">AI PERSONALITY</div>
+      <div class="grid2" style="margin-bottom:16px" id="personality-btns"></div>
+      <div class="slabel">GLAS SEKRETARICE</div>
+      <div style="display:flex;gap:8px;margin-bottom:16px" id="voice-btns"></div>
+      <div class="slabel">WAKE WORD</div>
+      <div style="display:flex;gap:9px;margin-bottom:9px">
+        <input class="input" id="wake-word-input" value="Hej Budžet" style="flex:1">
+        <button id="wake-word-toggle" onclick="toggleWakeWord()" style="padding:10px 16px;border-radius:13px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;font-weight:700">OFF</button>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        <button class="quick-cmd" onclick="document.getElementById('wake-word-input').value='Hej Budžet'">Hej Budžet</button>
+        <button class="quick-cmd" onclick="document.getElementById('wake-word-input').value='Hej AI'">Hej AI</button>
+        <button class="quick-cmd" onclick="document.getElementById('wake-word-input').value='Hej Sekretarice'">Hej Sekretarice</button>
+      </div>
+    </div>
+
+    <!-- AVATAR TAB -->
+    <div class="stab-content" id="stab-avatar">
+      <div class="slabel">AVATAR SLIKA</div>
+
+      <div class="avatar-preview-wrap">
+        <div class="avatar-preview" id="settings-avatar-preview">
+          <span style="font-size:36px">🤖</span>
+        </div>
+      </div>
+
+      <!-- GALERIJA -->
+      <div style="position:relative;height:64px;border-radius:16px;margin-bottom:10px;overflow:hidden">
+        <div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(124,108,255,0.85),rgba(167,139,250,0.6));border:1px solid rgba(124,108,255,0.5);border-radius:16px;display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none">
+          <span style="font-size:24px">🖼️</span>
+          <span style="font-size:14px;font-weight:700;color:#fff">Učitaj iz galerije</span>
+        </div>
+        <input type="file" accept="image/*"
+          style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:100px"
+          onchange="processAvatarFile(this.files[0])">
+      </div>
+
+      <!-- KAMERA -->
+      <div style="position:relative;height:64px;border-radius:16px;margin-bottom:14px;overflow:hidden">
+        <div style="position:absolute;inset:0;background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.5);border-radius:16px;display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none">
+          <span style="font-size:24px">📷</span>
+          <span style="font-size:14px;font-weight:700;color:#38bdf8">Slikaj kamerom</span>
+        </div>
+        <input type="file" accept="image/*" capture="environment"
+          style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:100px"
+          onchange="processAvatarFile(this.files[0])">
+      </div>
+
+      <div id="upload-status" style="display:none;padding:11px 15px;border-radius:13px;font-size:13px;margin-bottom:12px;text-align:center;font-weight:600"></div>
+
+      <div id="remove-bg-section" style="display:none;margin-bottom:12px">
+        <label onclick="removeBackground()" style="display:block;padding:13px;border-radius:14px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.4);color:var(--acc3);font-weight:700;font-size:13px;text-align:center;cursor:pointer">
+          🪄 Ukloni pozadinu automatski
+        </label>
+        <div style="font-size:11px;color:var(--muted);margin-top:5px;text-align:center">Radi lokalno · Bez interneta</div>
+      </div>
+
+      <label onclick="resetAvatar()" style="display:block;padding:12px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid var(--border);color:var(--muted);font-weight:600;font-size:13px;text-align:center;cursor:pointer;margin-bottom:16px">
+        🗑️ Ukloni sliku (vrati emoji)
+      </label>
+
+      <div class="slabel">DIMENZIJE</div>
+      <div id="avatar-sliders"></div>
+      <div class="slabel">AMBIENT SVETLO</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:13px">
+        <span style="font-size:13px">Boja ambient svetla</span>
+        <input type="color" id="ambient-color-pick" value="#7c6cff" onchange="updateAmbientColor(this.value)">
+      </div>
+      <div id="ambient-sliders"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+        <span style="font-size:13px">Ambient puls</span>
+        <button id="ambient-pulse-btn" onclick="toggleAmbientPulse()" style="padding:7px 18px;border-radius:11px;border:1px solid var(--green);background:rgba(34,211,238,0.15);color:var(--green);cursor:pointer;font-weight:700">ON</button>
+      </div>
+    </div>
+
+    <!-- PROFILE TAB -->
+    <div class="stab-content" id="stab-profile">
+      <div class="slabel">KAKO TE AI OSLOVLJAVA?</div>
+      <input class="input" id="username-input" placeholder="Šefe, Boss, Legendo..." style="margin-bottom:10px">
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px">
+        <button class="quick-cmd" onclick="document.getElementById('username-input').value='Šefe'">Šefe</button>
+        <button class="quick-cmd" onclick="document.getElementById('username-input').value='Boss'">Boss</button>
+        <button class="quick-cmd" onclick="document.getElementById('username-input').value='Legendo'">Legendo</button>
+        <button class="quick-cmd" onclick="document.getElementById('username-input').value='Marko'">Marko</button>
+        <button class="quick-cmd" onclick="document.getElementById('username-input').value='Saša'">Saša</button>
+      </div>
+      <button class="btn btn-green btn-full" onclick="saveUsername()">💾 Sačuvaj ime</button>
+      <div class="card" style="padding:17px;margin-top:20px">
+        <div style="font-size:14px;font-weight:800;font-family:'Syne',sans-serif;margin-bottom:9px">💎 Moj Budžet v2.0</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7">Ultra premium fintech aplikacija.<br>🚀 Futuristički UI · 🤖 Groq AI · 📊 Live statistika<br>💾 Radi offline · 📱 Optimizovano za Android</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AI PANEL -->
+<div class="overlay" id="ai-panel">
+  <div class="sheet" style="max-height:88vh;height:88vh;display:flex;flex-direction:column">
+    <div class="sheet-header" style="flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:11px">
+        <span style="font-size:23px">🤖</span>
+        <div>
+          <div style="font-size:15px;font-weight:800;font-family:'Syne',sans-serif">AI Asistent</div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px">
+            <div id="ai-chat-dot" style="width:7px;height:7px;border-radius:50%;background:#fb923c;box-shadow:0 0 6px #fb923c;flex-shrink:0"></div>
+            <span style="color:var(--muted)" id="ai-chat-status">Offline AI</span>
+          </div>
+        </div>
+      </div>
+      <button class="close-btn" onclick="closeOverlay('ai-panel')">✕</button>
+    </div>
+    <div class="chat-area" id="chat-area"></div>
+    <div class="quick-cmds" style="flex-shrink:0">
+      <button class="quick-cmd" onclick="sendQuickCmd('Koliko imam novca?')">Koliko imam?</button>
+      <button class="quick-cmd" onclick="sendQuickCmd('Koliko sam potrošio danas?')">Potrošnja danas</button>
+      <button class="quick-cmd" onclick="openAddTxFromAI('expense')">Dodaj trošak</button>
+      <button class="quick-cmd" onclick="sendQuickCmd('Prikaži mi statistiku rashoda')">Statistika</button>
+      <button class="quick-cmd" onclick="sendQuickCmd('Daj mi savete za štednju')">Saveti</button>
+    </div>
+    <div class="chat-input-row" style="flex-shrink:0">
+      <button class="mic-btn" id="mic-btn" onclick="startListening()">🎤</button>
+      <input class="chat-input" id="chat-input" placeholder="Pitaj me nešto..." onkeydown="if(event.key==='Enter')sendMessage()">
+      <button class="send-btn" onclick="sendMessage()">▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD GOAL MODAL -->
+<div class="overlay" id="add-goal-overlay" style="align-items:center;padding:20px">
+  <div class="sheet" style="width:100%;max-width:360px;border-radius:22px;animation:slideUp 0.3s ease">
+    <div class="sheet-header">
+      <span class="sheet-title">🎯 Novi Cilj</span>
+      <button class="close-btn" onclick="closeOverlay('add-goal-overlay')">✕</button>
+    </div>
+    <div style="padding:16px 20px 28px">
+      <input class="input" id="goal-name" placeholder="Naziv cilja..." style="margin-bottom:10px">
+      <input class="input" id="goal-icon" placeholder="Ikonica (emoji)..." value="🎯" style="margin-bottom:10px">
+      <input class="input" id="goal-target" type="number" placeholder="Ciljani iznos (RSD)..." style="margin-bottom:10px">
+      <input class="input" id="goal-saved" type="number" placeholder="Već uštedeo (RSD)..." value="0" style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+        <span style="font-size:13px">Boja:</span>
+        <input type="color" id="goal-color" value="#7c6cff">
+      </div>
+      <div style="display:flex;gap:9px">
+        <button class="btn btn-green" onclick="saveGoal()" style="flex:1">✓ Dodaj</button>
+        <button class="btn btn-danger" onclick="closeOverlay('add-goal-overlay')" style="flex:1">Otkaži</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD BUDGET MODAL -->
+<div class="overlay" id="add-budget-overlay" style="align-items:center;padding:20px">
+  <div class="sheet" style="width:100%;max-width:360px;border-radius:22px;animation:slideUp 0.3s ease">
+    <div class="sheet-header">
+      <span class="sheet-title">💰 Novi Budžet</span>
+      <button class="close-btn" onclick="closeOverlay('add-budget-overlay')" >✕</button>
+    </div>
+    <div style="padding:16px 20px 28px">
+      <select class="input" id="budget-cat" style="margin-bottom:10px"></select>
+      <input class="input" id="budget-limit" type="number" placeholder="Limit (RSD)..." style="margin-bottom:18px">
+      <div style="display:flex;gap:9px">
+        <button class="btn btn-green" onclick="saveBudget()" style="flex:1">✓ Dodaj</button>
+        <button class="btn btn-danger" onclick="closeOverlay('add-budget-overlay')" style="flex:1">Otkaži</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PWA INSTALL MAIN BANNER -->
+<div id="pwa-banner" style="display:none;position:fixed;bottom:96px;left:12px;right:12px;z-index:9990;background:linear-gradient(135deg,rgba(124,108,255,0.95),rgba(56,189,248,0.9));border-radius:18px;padding:14px 16px;box-shadow:0 8px 32px rgba(124,108,255,0.5);backdrop-filter:blur(20px)">
+  <div style="display:flex;align-items:center;gap:12px">
+    <span style="font-size:28px">💎</span>
+    <div style="flex:1">
+      <div style="font-size:14px;font-weight:800;color:#fff">Instaliraj Moj Budžet</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.8)">Dodaj na početni ekran kao pravu aplikaciju</div>
+    </div>
+    <div style="display:flex;gap:7px">
+      <button onclick="installPWA()" style="background:#fff;color:#7c6cff;border:none;border-radius:10px;padding:8px 14px;font-weight:800;font-size:13px;cursor:pointer">Instaliraj</button>
+      <button onclick="document.getElementById('pwa-banner').style.display='none'" style="background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:10px;padding:8px 10px;font-size:13px;cursor:pointer">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- iOS INSTALL INSTRUCTIONS -->
+<div id="ios-banner" style="display:none;position:fixed;bottom:96px;left:12px;right:12px;z-index:9990;background:linear-gradient(135deg,rgba(124,108,255,0.95),rgba(56,189,248,0.9));border-radius:18px;padding:14px 16px;box-shadow:0 8px 32px rgba(124,108,255,0.5)">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start">
+    <div>
+      <div style="font-size:14px;font-weight:800;color:#fff;margin-bottom:5px">💎 Instaliraj na iPhone</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.9);line-height:1.6">
+        1. Klikni <b>Podeli</b> dugme (□↑) dole<br>
+        2. Izaberi <b>"Dodaj na početni ekran"</b><br>
+        3. Klikni <b>Dodaj</b>
+      </div>
+    </div>
+    <button onclick="document.getElementById('ios-banner').style.display='none'" style="background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:10px;padding:6px 10px;font-size:13px;cursor:pointer;flex-shrink:0;margin-left:10px">✕</button>
+  </div>
+</div>
+
+<script src="/pwa-app.js"></script>
+<script>
+// ===================================================================
+// PWA SERVICE WORKER REGISTRATION
+// ===================================================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then((registration) => {
+        console.log('[PWA] Service Worker uspešno registrovan! Scope:', registration.scope);
+      })
+      .catch((error) => {
+        console.error('[PWA] Greška prilikom registracije Service Workera:', error);
+      });
+  });
+}
+
+// PWA Install prompt handling
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  setTimeout(() => {
+    const banner = document.getElementById('pwa-banner');
+    if(banner) banner.style.display = 'block';
+  }, 2000);
+});
+
+function installPWA(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(()=>{
+      deferredPrompt = null;
+      const banner = document.getElementById('pwa-banner');
+      if(banner) banner.style.display = 'none';
+    });
+  }
+}
+
+// iOS device detection
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+const isInStandaloneMode = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+if(isIOS && !isInStandaloneMode){
+  setTimeout(() => {
+    const banner = document.getElementById('ios-banner');
+    if(banner) banner.style.display = 'block';
+  }, 2500);
+}
+</script>
+</body>
+</html>

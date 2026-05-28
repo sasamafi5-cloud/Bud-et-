@@ -150,6 +150,68 @@ export default function SettingsView({
   onChangeUseRobotFace,
 }: SettingsViewProps) {
   const [language, setLanguage] = useState<'sr' | 'en'>('sr');
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isPWAInstalled, setIsPWAInstalled] = useState<boolean>(() => {
+    return window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone || false;
+  });
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      console.log('[PWA] beforeinstallprompt event captured.');
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
+    const handleAppInstalled = () => {
+      setIsPWAInstalled(true);
+      setDeferredPrompt(null);
+      triggerHaptic('success');
+      console.log('[PWA] App installed successfully!');
+    };
+
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallPWA = async () => {
+    if (!deferredPrompt) {
+      alert('Aplikacija je već instalirana ili je pokretanje instrukcija u toku preko adresne trake pretraživača. Potražite ikonicu sa strelicom nadole (Install / Instaliraj).');
+      return;
+    }
+    triggerHaptic('medium');
+    deferredPrompt.prompt();
+    try {
+      const { outcome } = await deferredPrompt.userChoice;
+      console.log(`[PWA] Korisnik izabrao: ${outcome}`);
+      if (outcome === 'accepted') {
+        setIsPWAInstalled(true);
+      }
+    } catch (err) {
+      console.error('[PWA] Greška u instalaciji:', err);
+    }
+    setDeferredPrompt(null);
+  };
+
+  const handleClearCache = async () => {
+    if ('caches' in window) {
+      triggerHaptic('medium');
+      const keys = await caches.keys();
+      for (const key of keys) {
+        await caches.delete(key);
+      }
+      triggerHaptic('success');
+      alert('Sve keširane datoteke su osvežene! Aplikacija će ponovo preuzeti sveže podatke.');
+    } else {
+      alert('Upravljanje kešom nije podržano u ovom pretraživaču.');
+    }
+  };
+
   const [exportingType, setExportingType] = useState<'csv' | 'pdf' | null>(null);
   const [aiProvider, setAiProvider] = useState<string>(() => safeStorage.getItem('ai_provider') || 'gemini');
   const [groqApiKey, setGroqApiKey] = useState<string>(() => safeStorage.getItem('groq_api_key') || '');
@@ -1350,6 +1412,66 @@ export default function SettingsView({
               <span className="text-[10px] text-gray-400 block font-light leading-none">Za poreske uprave</span>
             </div>
           </button>
+        </div>
+      </div>
+
+      {/* Progressive Web App (PWA) Settings Block */}
+      <div className="p-5 rounded-[26px] bg-[#eef1f7] dark:bg-[#15192e] shadow-[8px_8px_16px_rgba(163,177,198,0.45),-8px_-8px_16px_rgba(255,255,255,0.75)] dark:shadow-[8px_8px_16px_rgba(0,0,0,0.5),-8px_-8px_16px_rgba(255,255,255,0.01)] border border-white/20 dark:border-white/5 space-y-4">
+        <h3 className="text-xs font-black uppercase text-gray-400 tracking-widest flex items-center gap-1.5">
+          <Download className="w-4 h-4 text-indigo-500" /> PWA — Instalacija & Osvežavanje
+        </h3>
+
+        <div className="space-y-4">
+          <p className="text-[11px] text-gray-400 leading-normal">
+            Instaliraj <strong>Moj Budžet</strong> kao izvornu aplikaciju na telefonu ili računaru. PWA ti omogućava brže učitavanje, offline unos troškova i pokretanje direktno sa tvog ekrana sa prelepom ikonicom!
+          </p>
+
+          {/* Interactive Install/Status section */}
+          <div className="p-3.5 bg-white/40 dark:bg-black/20 rounded-2xl border border-black/5 dark:border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <span className="text-[10px] uppercase font-black tracking-wider text-gray-400 dark:text-gray-550 block">Status Aplikacije</span>
+              <div className="flex items-center gap-1.5">
+                <span className={`w-2.5 h-2.5 rounded-full inline-block animate-pulse ${isPWAInstalled || window.navigator.onLine ? 'bg-emerald-500 shadow-[0_0_8px_#10b981]' : 'bg-amber-500 shadow-[0_0_8px_#f59e0b]'}`} />
+                <span className="text-xs font-extrabold text-gray-750 dark:text-gray-200">
+                  {isPWAInstalled ? 'Instalirana (Pokrenuta kao App)' : 'Pokrenuto u pretraživaču'}
+                </span>
+              </div>
+            </div>
+
+            {deferredPrompt || !isPWAInstalled ? (
+              <button
+                onClick={handleInstallPWA}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black uppercase tracking-wider shadow-md transition-all active:scale-95 flex items-center gap-1.5 hover:brightness-105 cursor-pointer"
+              >
+                <Download className="w-4 h-4" /> Instaliraj App
+              </button>
+            ) : (
+              <div className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs font-black uppercase tracking-wider flex items-center gap-1">
+                <Check className="w-3.5 h-3.5" /> Konfigurisano
+              </div>
+            )}
+          </div>
+
+          {/* Offline Database Sync Controls */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div className="p-3 bg-white/45 dark:bg-black/15 rounded-xl border border-black/5 dark:border-white/5">
+              <span className="text-[9px] uppercase font-black text-gray-400 dark:text-gray-550 block leading-none mb-1">Dostupnost Mreže</span>
+              <span className="text-xs font-extrabold text-gray-750 dark:text-gray-200">
+                {navigator.onLine ? 'Povezan na mrežu (Online)' : 'Lokalni sandboks (Offline)'}
+              </span>
+            </div>
+
+            <button
+              onClick={handleClearCache}
+              className="p-3 bg-indigo-500/5 hover:bg-indigo-500/10 border border-indigo-500/10 hover:border-indigo-500/25 rounded-xl flex items-center justify-between text-left transition group active:scale-98 cursor-pointer"
+            >
+              <div>
+                <span className="text-[9px] uppercase font-black text-indigo-500 dark:text-indigo-400 block leading-none mb-1">Resursi i dizajn</span>
+                <span className="text-xs font-extrabold text-gray-750 dark:text-gray-200 block">Osveži keširane fajlove</span>
+              </div>
+              <Database className="w-4 h-4 text-indigo-500 group-hover:rotate-12 transition-transform" />
+            </button>
+          </div>
         </div>
       </div>
 
